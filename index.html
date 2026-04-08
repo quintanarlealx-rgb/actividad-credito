@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Análisis de Crédito — ¿Qué aprendiste? | Ximena Quintanar Leal</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Arial,sans-serif;background:#eef2f7;color:#1a1a2e;min-height:100vh;padding:0 0 3rem}
+.hero{background:linear-gradient(135deg,#1A3A5C,#2E6DA4);color:#fff;padding:2.5rem 1.5rem 2rem;text-align:center}
+.hero h1{font-size:22px;font-weight:700;margin-bottom:6px}
+.hero p{font-size:14px;opacity:.8;margin-bottom:1.2rem}
+.hero .autor{display:inline-block;background:rgba(255,255,255,.15);border-radius:20px;padding:5px 16px;font-size:13px}
+.tabs{display:flex;background:#fff;border-bottom:2px solid #dde3ec;overflow-x:auto;padding:0 1rem}
+.tab{padding:.9rem 1.2rem;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap;color:#888;transition:all .2s}
+.tab.active{color:#1A3A5C;border-bottom-color:#2E6DA4}
+.tab.done{color:#27ae60}
+.tab.done::after{content:' ✓'}
+.content{max-width:720px;margin:0 auto;padding:1.5rem 1rem}
+.sec-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:#2E6DA4;margin-bottom:.4rem}
+.sec-sub{font-size:16px;font-weight:700;color:#1A3A5C;margin-bottom:1.2rem}
+/* QUIZ */
+.q-card{background:#fff;border-radius:14px;padding:1.4rem;margin-bottom:1rem;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+.q-num{font-size:11px;color:#aaa;font-weight:700;text-transform:uppercase;margin-bottom:5px}
+.q-text{font-size:15px;font-weight:500;line-height:1.6;margin-bottom:1rem}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{background:#f5f7fa;border:1.5px solid #dde3ec;border-radius:10px;padding:.65rem 1rem;font-size:14px;cursor:pointer;text-align:left;font-family:inherit;color:#1a1a2e;transition:all .15s}
+.opt:hover:not(:disabled){background:#e8f1fb;border-color:#2E6DA4}
+.opt.correct{background:#eafaf1;border-color:#27ae60;color:#1a6e3c;font-weight:600}
+.opt.wrong{background:#fdecea;border-color:#e74c3c;color:#922b21}
+.opt.show-correct{background:#eafaf1;border-color:#27ae60;color:#1a6e3c}
+.opt:disabled{cursor:default}
+.fb{font-size:13px;padding:.65rem 1rem;border-radius:8px;margin-top:10px;line-height:1.55;display:none}
+.fb.ok{background:#eafaf1;color:#1a6e3c;border-left:3px solid #27ae60;display:block}
+.fb.fail{background:#fdecea;color:#922b21;border-left:3px solid #e74c3c;display:block}
+/* DRAG MATCH */
+.match-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1rem}
+.match-col-title{font-size:12px;font-weight:700;color:#2E6DA4;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.match-left{display:flex;flex-direction:column;gap:8px}
+.match-right{display:flex;flex-direction:column;gap:8px}
+.drag-chip{background:#fff;border:1.5px solid #2E6DA4;border-radius:10px;padding:.6rem .9rem;font-size:13px;font-weight:700;cursor:grab;text-align:center;color:#1A3A5C;transition:all .15s;user-select:none}
+.drag-chip:hover{background:#e8f1fb}
+.drag-chip.dragging{opacity:.4}
+.drop-zone{background:#f5f7fa;border:2px dashed #c5d5e8;border-radius:10px;padding:.6rem .9rem;font-size:13px;min-height:42px;display:flex;align-items:center;justify-content:center;color:#aaa;transition:all .2s;text-align:center}
+.drop-zone.over{background:#e8f1fb;border-color:#2E6DA4}
+.drop-zone.filled{background:#fff;border:1.5px solid #2E6DA4;color:#1A3A5C;font-weight:600;justify-content:space-between}
+.drop-zone.matched-ok{background:#eafaf1;border-color:#27ae60;color:#1a6e3c}
+.drop-zone.matched-fail{background:#fdecea;border-color:#e74c3c;color:#922b21}
+.def-card{background:#fff;border:0.5px solid #dde3ec;border-radius:10px;padding:.65rem .9rem;font-size:13px;color:#444;line-height:1.5}
+/* ORDER */
+.order-list{display:flex;flex-direction:column;gap:8px;margin-bottom:1rem}
+.order-item{background:#fff;border:1.5px solid #dde3ec;border-radius:10px;padding:.75rem 1rem;font-size:14px;cursor:grab;display:flex;align-items:center;gap:10px;color:#1a1a2e;transition:all .15s;user-select:none}
+.order-item:hover{border-color:#2E6DA4;background:#f8faff}
+.order-item.dragging{opacity:.4}
+.order-item.correct-pos{background:#eafaf1;border-color:#27ae60;color:#1a6e3c}
+.order-item.wrong-pos{background:#fdecea;border-color:#e74c3c;color:#922b21}
+.order-handle{color:#ccc;font-size:16px}
+.order-num{width:24px;height:24px;border-radius:50%;background:#e8f1fb;color:#2E6DA4;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+/* FLASHCARDS */
+.cards-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-bottom:1rem}
+.flip-card{height:130px;perspective:800px;cursor:pointer}
+.flip-inner{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.flip-card.flipped .flip-inner{transform:rotateY(180deg)}
+.flip-front,.flip-back{position:absolute;width:100%;height:100%;backface-visibility:hidden;border-radius:14px;display:flex;align-items:center;justify-content:center;padding:1rem;text-align:center}
+.flip-front{background:#1A3A5C;color:#fff;font-size:20px;font-weight:700;flex-direction:column;gap:6px}
+.flip-front span{font-size:11px;font-weight:400;opacity:.7;text-transform:uppercase;letter-spacing:.5px}
+.flip-back{background:#fff;border:1.5px solid #dde3ec;color:#333;font-size:13px;line-height:1.5;transform:rotateY(180deg)}
+/* NAV */
+.nav-row{display:flex;justify-content:space-between;align-items:center;margin-top:1.2rem;flex-wrap:wrap;gap:8px}
+.btn{border:1.5px solid #dde3ec;border-radius:10px;padding:.55rem 1.2rem;font-size:14px;cursor:pointer;font-family:inherit;font-weight:600;background:#fff;color:#1A3A5C;transition:all .15s}
+.btn:hover{background:#e8f1fb;border-color:#2E6DA4}
+.btn.primary{background:#2E6DA4;color:#fff;border-color:#2E6DA4}
+.btn.primary:hover{background:#1A3A5C}
+.btn:disabled{opacity:.4;pointer-events:none}
+.btn.success{background:#27ae60;color:#fff;border-color:#27ae60}
+/* SCORE BAR */
+.score-bar{background:#fff;border-radius:12px;padding:1rem 1.25rem;display:flex;gap:16px;align-items:center;margin-bottom:1.2rem;box-shadow:0 1px 4px rgba(0,0,0,.07);flex-wrap:wrap}
+.score-item{text-align:center}
+.score-item .v{font-size:20px;font-weight:700;color:#1A3A5C}
+.score-item .l{font-size:11px;color:#aaa}
+.pbar-wrap{flex:1;min-width:120px}
+.pbar-bg{height:8px;background:#eef2f7;border-radius:8px;overflow:hidden}
+.pbar-fill{height:100%;background:#2E6DA4;border-radius:8px;transition:width .4s}
+/* DONE */
+.done{text-align:center;background:#fff;border-radius:16px;padding:2.5rem 1.5rem;box-shadow:0 2px 12px rgba(0,0,0,.09)}
+.done .big{font-size:56px;margin-bottom:.5rem}
+.done h2{font-size:24px;font-weight:700;color:#1A3A5C;margin-bottom:.4rem}
+.done p{color:#666;margin-bottom:1.5rem}
+.done .stars{font-size:34px;letter-spacing:6px;margin-bottom:.75rem}
+.badge{display:inline-block;padding:.35rem 1rem;border-radius:20px;font-size:13px;font-weight:700;margin-bottom:1.2rem}
+.badge.gold{background:#fff3cd;color:#856404}
+.badge.silver{background:#e2e3e5;color:#383d41}
+.badge.bronze{background:#fdecea;color:#721c24}
+.hint-txt{font-size:12px;color:#888;font-style:italic;margin-bottom:.75rem}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>¿Qué aprendiste sobre Análisis de Crédito?</h1>
+  <p>Actividad de evaluación — después de revisar el resumen, presentación o video</p>
+  <div class="autor">Ximena Quintanar Leal</div>
+</div>
+
+<div class="tabs" id="tabs">
+  <div class="tab active" onclick="goTab(0)">1. Quiz (15 preguntas)</div>
+  <div class="tab" onclick="goTab(1)">2. Une las 6 C</div>
+  <div class="tab" onclick="goTab(2)">3. Ordena el proceso</div>
+  
+  <div class="tab" onclick="goTab(3)">Resultados</div>
+</div>
+
+<!-- SCORE BAR -->
+<div class="content">
+<div class="score-bar">
+  <div class="score-item"><div class="v" id="sb-c">0</div><div class="l">correctas</div></div>
+  <div class="score-item"><div class="v" id="sb-t">0/15</div><div class="l">quiz</div></div>
+  <div class="pbar-wrap">
+    <div style="font-size:11px;color:#aaa;margin-bottom:4px" id="sb-lbl">Quiz sin completar</div>
+    <div class="pbar-bg"><div class="pbar-fill" id="pbar" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- TAB 0: QUIZ -->
+<div id="tab-0">
+  <div class="sec-title">Sección 1 de 4</div>
+  <div class="sec-sub">Quiz — 15 preguntas</div>
+  <div id="quiz-area"></div>
+  <div class="nav-row">
+    <button class="btn" id="q-prev" onclick="qPrev()" disabled>← anterior</button>
+    <span id="q-counter" style="font-size:13px;color:#888"></span>
+    <button class="btn primary" id="q-next" onclick="qNext()" disabled>siguiente →</button>
+  </div>
+</div>
+
+<!-- TAB 1: MATCH -->
+<div id="tab-1" style="display:none">
+  <div class="sec-title">Sección 2 de 4 — Arrastra y suelta</div>
+  <div class="sec-sub">Une cada "C" con su descripción</div>
+  <p class="hint-txt">Arrastra la tarjeta azul y suéltala sobre la descripción que le corresponde.</p>
+  <div class="match-grid">
+    <div>
+      <div class="match-col-title">Las 6 C del Crédito</div>
+      <div class="match-left" id="chips-area"></div>
+    </div>
+    <div>
+      <div class="match-col-title">Descripción</div>
+      <div class="match-right" id="defs-area"></div>
+    </div>
+  </div>
+  <div class="nav-row">
+    <div></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" onclick="resetMatch()">reiniciar</button>
+      <button class="btn primary" id="match-check" onclick="checkMatch()">verificar</button>
+    </div>
+  </div>
+  <div class="fb" id="match-fb"></div>
+</div>
+
+<!-- TAB 2: ORDER -->
+<div id="tab-2" style="display:none">
+  <div class="sec-title">Sección 3 de 4 — Arrastra para ordenar</div>
+  <div class="sec-sub">Ordena las etapas del proceso crediticio</div>
+  <p class="hint-txt">Arrastra las etapas y colócalas en el orden correcto según el Mapa Conceptual de la investigación.</p>
+  <div class="order-list" id="order-list"></div>
+  <div class="nav-row">
+    <div></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" onclick="resetOrder()">reiniciar</button>
+      <button class="btn primary" onclick="checkOrder()">verificar</button>
+    </div>
+  </div>
+  <div class="fb" id="order-fb"></div>
+</div>
+
+<!-- TAB 3: RESULTS -->
+<div id="tab-3" style="display:none">
+  <div class="done" id="done-area"></div>
+</div>
+
+</div><!-- /content -->
+
+<script>
+// ── QUIZ DATA (basado en la investigación de Ximena) ──
+const QS=[
+  {q:'De acuerdo con la investigación, ¿cómo se define el riesgo de crédito?',
+   opts:['La ganancia potencial de un banco cuando el cliente cumple sus pagos.',
+         'La pérdida potencial derivada de que una contraparte incumpla sus obligaciones financieras.',
+         'El costo operativo de administrar una cartera de préstamos.',
+         'La diferencia entre la tasa activa y la tasa pasiva bancaria.'],
+   ans:1,exp:'La investigación define: "el riesgo de crédito se define como la pérdida potencial derivada de que una contraparte incumpla sus obligaciones financieras en los términos pactados."'},
+
+  {q:'Según la investigación, la gestión inadecuada del riesgo de crédito fue detonante de una crisis global. ¿Cuál?',
+   opts:['Crisis del petróleo de 1973','Burbuja tecnológica del año 2000','Crisis financiera global de 2008','Crisis de deuda europea de 2012'],
+   ans:2,exp:'La investigación señala en su introducción que la gestión inadecuada del riesgo de crédito "fue uno de los principales detonantes de la crisis financiera global de 2008."'},
+
+  {q:'¿Con qué pregunta fundamental debe comenzar el análisis de crédito, según Rose y Hudgins (2010) citados en la investigación?',
+   opts:['¿Cuánto capital tiene el solicitante?','¿Qué garantías puede ofrecer?','¿Para qué se va a usar el dinero?','¿Cuál es su puntaje en el buró de crédito?'],
+   ans:2,exp:'La investigación cita a Rose y Hudgins: "el análisis de crédito no comienza con los estados financieros, sino con una pregunta fundamental: ¿Para qué se va a usar el dinero?"'},
+
+  {q:'Según Gitman y Zutter (2012), citados en la investigación, ¿cuál es el indicador más confiable del comportamiento futuro de un cliente?',
+   opts:['El margen EBITDA actual','El valor del colateral ofrecido','El capital contable','El historial crediticio'],
+   ans:3,exp:'La investigación indica: "Gitman y Zutter (2012) señalan que el historial crediticio es el indicador más confiable del comportamiento futuro."'},
+
+  {q:'La investigación describe dos preguntas esenciales que busca responder el análisis de crédito. ¿Cuáles son?',
+   opts:['¿Cuánto dinero necesita? y ¿Cuándo lo pagará?',
+         '¿Puede el cliente pagar? (Capacidad) y ¿Quiere el cliente pagar? (Voluntad)',
+         '¿Tiene garantías? y ¿Tiene historial bancario?',
+         '¿Es solvente? y ¿Es rentable su negocio?'],
+   ans:1,exp:'El resumen de la investigación establece: "el análisis de crédito busca responder a dos preguntas fundamentales: ¿Puede el cliente pagar? (Capacidad) y ¿Quiere el cliente pagar? (Voluntad)."'},
+
+  {q:'Según la investigación, ¿cuál es la función correcta del Colateral?',
+   opts:['Es la razón principal para aprobar un préstamo si el cliente tiene buen historial.',
+         'Reemplaza al análisis de flujo de efectivo cuando el activo es un inmueble.',
+         'Solo mitiga la severidad de la pérdida ante un incumplimiento; nunca debe ser razón principal de aprobación.',
+         'Garantiza automáticamente la recuperación del 100% del crédito.'],
+   ans:2,exp:'La investigación es explícita: "Las garantías nunca deben ser la razón principal para aprobar un préstamo. Solo sirven para mitigar la severidad de la pérdida en el peor de los escenarios."'},
+
+  {q:'¿Qué "C" del crédito evalúa el cumplimiento de políticas internas y regulaciones como la CNBV y Basilea III?',
+   opts:['Capital','Carácter','Condiciones','Control'],
+   ans:3,exp:'La investigación define: "Control: Verificación de que el préstamo cumpla con políticas internas y regulaciones vigentes (CNBV, Basilea III). Un riesgo legal o normativo justifica el rechazo independientemente de la solidez financiera."'},
+
+  {q:'La investigación describe el DSCR. ¿Cuál es el valor mínimo aceptable?',
+   opts:['0.85x','1.00x','1.25x','1.50x'],
+   ans:2,exp:'La investigación indica: "DSCR: flujo operativo neto entre obligaciones financieras anuales, con valor mínimo aceptable de 1.25x."'},
+
+  {q:'¿Cómo se calcula el DSCR según la investigación?',
+   opts:['Activos circulantes ÷ pasivos circulantes',
+         'Pasivo total ÷ capital contable',
+         'Flujo operativo neto ÷ obligaciones financieras anuales',
+         'Utilidad neta ÷ ventas totales'],
+   ans:2,exp:'La investigación define: "DSCR: flujo operativo neto entre obligaciones financieras anuales." Un valor por debajo de 1.25x indica que el cliente no genera suficiente flujo para cubrir sus deudas.'},
+
+  {q:'¿Cuál de estos NO es un indicador financiero clave que menciona la investigación?',
+   opts:['DSCR','Razón de liquidez corriente','Índice de rotación de cuentas por cobrar','Margen EBITDA'],
+   ans:2,exp:'Los 4 indicadores que presenta la investigación son: DSCR, razón de liquidez corriente, apalancamiento financiero y margen EBITDA. El índice de rotación de cuentas por cobrar no aparece en el trabajo.'},
+
+  {q:'Según la investigación, ¿qué representa el Carácter en las 6 C del crédito?',
+   opts:['La capacidad financiera del solicitante para generar flujo.',
+         'Los activos que ofrece como garantía del préstamo.',
+         'La reputación e integridad del solicitante — su voluntad de pago.',
+         'Los factores externos que afectan la economía del cliente.'],
+   ans:2,exp:'La investigación define: "Carácter: Reputación e integridad del solicitante. Indica la voluntad de pago y se evalúa mediante buró de crédito, referencias comerciales y consistencia en declaraciones."'},
+
+  {q:'La investigación menciona el Margen EBITDA como indicador. ¿Para qué sirve?',
+   opts:['Mide el patrimonio neto del solicitante.',
+         'Mide la eficiencia operativa real eliminando distorsiones contables.',
+         'Calcula la cobertura de la deuda a largo plazo.',
+         'Determina el valor de los activos en garantía.'],
+   ans:1,exp:'Así lo define la investigación en la sección 4: el Margen EBITDA "mide la eficiencia operativa real eliminando distorsiones contables."'},
+
+  {q:'¿Qué herramienta principal usa la etapa de "Análisis Cualitativo" en el Mapa Conceptual 2 de la investigación?',
+   opts:['DSCR y razones financieras',
+         'Políticas internas y modelo de pricing',
+         'Buró de crédito / score crediticio',
+         'Comité de crédito / dictamen analista'],
+   ans:2,exp:'El Mapa Conceptual 2 de la investigación establece: Etapa 2 - Análisis cualitativo → Herramienta principal: "Buró de crédito / score crediticio."'},
+
+  {q:'En las conclusiones de la investigación, ¿dónde reside "el arte" del análisis de crédito?',
+   opts:['En los modelos matemáticos y ratios financieros.',
+         'En el marco regulatorio de la CNBV y Basilea III.',
+         'En la capacidad del analista de integrar información cualitativa y formular juicios prospectivos bajo incertidumbre.',
+         'En el uso de inteligencia artificial para procesar datos.'],
+   ans:2,exp:'Las conclusiones de la investigación dicen: "el arte, en la capacidad del analista de integrar información cualitativa y formular juicios prospectivos bajo incertidumbre."'},
+
+  {q:'Las conclusiones de la investigación afirman que aunque la IA y el big data procesan miles de variables en tiempo real, ciertos principios permanecen irreemplazables. ¿Cuáles?',
+   opts:['Colateral, Control y Condiciones',
+         'Carácter, Capacidad y Capital',
+         'DSCR, EBITDA y apalancamiento',
+         'Buró de crédito, referencias y flujo operativo'],
+   ans:1,exp:'Cita textual de las conclusiones: "los principios de carácter, capacidad y capital permanecen vigentes como criterios irreemplazables" incluso en la era de la inteligencia artificial.'}
+];
+
+// ── MATCH DATA ──
+const MATCH_PAIRS=[
+  {c:'Carácter',def:'Reputación e integridad del solicitante. Evalúa la voluntad de pago mediante buró de crédito y referencias.'},
+  {c:'Capacidad',def:'Habilidad para generar flujo de efectivo suficiente para cubrir las cuotas del préstamo.'},
+  {c:'Capital',def:'Patrimonio neto del solicitante: diferencia entre activos totales y pasivos totales.'},
+  {c:'Colateral',def:'Activos ofrecidos como segunda fuente de pago. Nunca son razón principal de aprobación.'},
+  {c:'Condiciones',def:'Factores externos (ciclos económicos, inflación, tasas) que no dependen del cliente.'},
+  {c:'Control',def:'Verifica que el crédito cumpla con políticas internas y regulaciones vigentes (CNBV, Basilea III).'},
+];
+
+// ── ORDER DATA ──
+const ORDER_CORRECT=[
+  'Identificación del propósito — verificar viabilidad y coherencia del uso del crédito',
+  'Análisis cualitativo — evaluar carácter, historial y referencias del solicitante',
+  'Análisis cuantitativo — revisar estados financieros y proyecciones de flujo',
+  'Estructuración — definir monto, plazo, tasa y garantías adecuadas',
+  'Decisión crediticia — aprobar, condicionar o rechazar con sustento técnico',
+];
+
+// ── FLASHCARD DATA ──
+const CARDS=[
+  {front:'DSCR',sub:'indicador',back:'Flujo operativo neto ÷ obligaciones financieras anuales. Mínimo aceptable: 1.25x'},
+  {front:'Riesgo de crédito',sub:'definición',back:'Pérdida potencial derivada de que una contraparte incumpla sus obligaciones financieras.'},
+  {front:'Crisis 2008',sub:'contexto',back:'Detonante: gestión inadecuada del riesgo crediticio. Evidenció la necesidad de metodologías rigurosas.'},
+  {front:'EBITDA',sub:'indicador',back:'Mide la eficiencia operativa real eliminando distorsiones contables.'},
+  {front:'¿Para qué el dinero?',sub:'Rose y Hudgins',back:'La pregunta fundamental con la que debe iniciar todo análisis de crédito.'},
+  {front:'Colateral',sub:'6ª C',back:'Segunda fuente de pago. Solo mitiga la severidad de la pérdida; nunca es razón principal de aprobación.'},
+  {front:'Historial crediticio',sub:'Gitman y Zutter',back:'El indicador más confiable del comportamiento futuro del cliente.'},
+  {front:'"Ciencia y arte"',sub:'conclusión',back:'Ciencia = modelos cuantitativos y ratios. Arte = integrar lo cualitativo y juzgar bajo incertidumbre.'},
+];
+
+// ── STATE ──
+let qCur=0, qCorrect=0, qAnswered=[];
+let matchState={}, matchDone=false;
+let orderDone=false;
+let tabsDone=[false,false,false];
+
+// ── QUIZ ──
+function renderQ(){
+  const q=QS[qCur], done=qAnswered[qCur]!==undefined;
+  const area=document.getElementById('quiz-area');
+  area.innerHTML=`<div class="q-card">
+    <div class="q-num">Pregunta ${qCur+1} de ${QS.length}</div>
+    <p class="q-text">${q.q}</p>
+    <div class="opts" id="opts"></div>
+    <div class="fb" id="qfb"></div>
+  </div>`;
+  q.opts.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt';b.textContent=o;
+    if(done){
+      b.disabled=true;
+      if(i===q.ans)b.classList.add('show-correct');
+      else if(i===qAnswered[qCur])b.classList.add('wrong');
+    } else b.onclick=()=>pickQ(q,i);
+    document.getElementById('opts').appendChild(b);
+  });
+  if(done) showQFB(q,qAnswered[qCur]===q.ans);
+  document.getElementById('q-prev').disabled=qCur===0;
+  document.getElementById('q-next').disabled=!done;
+  document.getElementById('q-counter').textContent=`${qCur+1} / ${QS.length}`;
+}
+function pickQ(q,i){
+  if(qAnswered[qCur]!==undefined)return;
+  document.querySelectorAll('.opt').forEach((b,idx)=>{
+    b.disabled=true;
+    if(idx===q.ans)b.classList.add('correct');
+    else if(idx===i)b.classList.add('wrong');
+  });
+  if(i===q.ans)qCorrect++;
+  qAnswered[qCur]=i;
+  showQFB(q,i===q.ans);
+  document.getElementById('q-next').disabled=false;
+  updScore();
+  if(qAnswered.filter(x=>x!==undefined).length===QS.length){
+    tabsDone[0]=true;updateTabs();
+  }
+}
+function showQFB(q,ok){
+  const f=document.getElementById('qfb');
+  f.className='fb '+(ok?'ok':'fail');
+  f.innerHTML=(ok?'✓ Correcto. ':'✗ Incorrecto. ')+q.exp;
+}
+function qPrev(){if(qCur>0){qCur--;renderQ();}}
+function qNext(){
+  if(qCur<QS.length-1){qCur++;renderQ();}
+  else goTab(1);
+}
+
+// ── MATCH ──
+function buildMatch(){
+  const chips=document.getElementById('chips-area');
+  const defs=document.getElementById('defs-area');
+  chips.innerHTML='';defs.innerHTML='';
+  matchState={};
+
+  const shuffled=[...MATCH_PAIRS].sort(()=>Math.random()-.5);
+  const defsShuffled=[...MATCH_PAIRS].sort(()=>Math.random()-.5);
+
+  shuffled.forEach(p=>{
+    const d=document.createElement('div');
+    d.className='drag-chip';d.textContent=p.c;d.draggable=true;d.dataset.c=p.c;
+    d.addEventListener('dragstart',e=>{e.dataTransfer.setData('text',p.c);d.classList.add('dragging');});
+    d.addEventListener('dragend',()=>d.classList.remove('dragging'));
+    chips.appendChild(d);
+  });
+
+  defsShuffled.forEach(p=>{
+    const z=document.createElement('div');
+    z.className='drop-zone';z.dataset.c=p.c;
+    z.innerHTML=`<span style="font-size:12px;color:#aaa">${p.def}</span>`;
+    z.addEventListener('dragover',e=>{e.preventDefault();z.classList.add('over');});
+    z.addEventListener('dragleave',()=>z.classList.remove('over'));
+    z.addEventListener('drop',e=>{
+      e.preventDefault();z.classList.remove('over');
+      const cVal=e.dataTransfer.getData('text');
+      // remove from previous zone if any
+      document.querySelectorAll('.drop-zone').forEach(oz=>{
+        if(oz.dataset.placed===cVal){oz.dataset.placed='';oz.innerHTML=`<span style="font-size:12px;color:#aaa">${MATCH_PAIRS.find(x=>x.c===oz.dataset.c).def}</span>`;oz.classList.remove('filled');}
+      });
+      z.dataset.placed=cVal;
+      z.innerHTML=`<strong>${cVal}</strong><span style="font-size:11px;color:#aaa;flex:1;text-align:right;cursor:pointer" onclick="clearZone(this.parentElement)">✕</span><br><span style="font-size:12px;color:#555">${MATCH_PAIRS.find(x=>x.c===z.dataset.c).def}</span>`;
+      z.classList.add('filled');
+    });
+    defs.appendChild(z);
+  });
+}
+function clearZone(z){z.dataset.placed='';z.innerHTML=`<span style="font-size:12px;color:#aaa">${MATCH_PAIRS.find(x=>x.c===z.dataset.c).def}</span>`;z.classList.remove('filled','matched-ok','matched-fail');}
+function resetMatch(){buildMatch();document.getElementById('match-fb').style.display='none';}
+function checkMatch(){
+  const zones=document.querySelectorAll('.drop-zone');
+  let correct=0,total=zones.length,allFilled=true;
+  zones.forEach(z=>{if(!z.dataset.placed)allFilled=false;});
+  if(!allFilled){
+    const f=document.getElementById('match-fb');
+    f.className='fb fail';f.textContent='Coloca todas las tarjetas antes de verificar.';return;
+  }
+  zones.forEach(z=>{
+    if(z.dataset.placed===z.dataset.c){z.classList.add('matched-ok');correct++;}
+    else z.classList.add('matched-fail');
+  });
+  const f=document.getElementById('match-fb');
+  f.className='fb '+(correct===total?'ok':'fail');
+  f.textContent=correct===total?`✓ ¡Perfecto! Las 6 C correctamente unidas.`:`✗ ${correct} de ${total} correctas. Las marcadas en rojo no coinciden. Reinicia e intenta de nuevo.`;
+  if(correct===total){matchDone=true;tabsDone[1]=true;updateTabs();}
+}
+
+// ── ORDER ──
+function buildOrder(){
+  const list=document.getElementById('order-list');
+  list.innerHTML='';
+  const shuffled=[...ORDER_CORRECT].sort(()=>Math.random()-.5);
+  shuffled.forEach((item,i)=>{
+    const d=document.createElement('div');
+    d.className='order-item';d.draggable=true;d.dataset.text=item;
+    d.innerHTML=`<span class="order-handle">⠿</span><span class="order-num">${i+1}</span><span>${item}</span>`;
+    d.addEventListener('dragstart',e=>{e.dataTransfer.setData('text',item);d.classList.add('dragging');window._dragItem=d;});
+    d.addEventListener('dragend',()=>{d.classList.remove('dragging');window._dragItem=null;});
+    d.addEventListener('dragover',e=>{
+      e.preventDefault();
+      const rect=d.getBoundingClientRect();
+      const after=e.clientY>(rect.top+rect.height/2);
+      list.insertBefore(window._dragItem,after?d.nextSibling:d);
+      // update numbers
+      list.querySelectorAll('.order-num').forEach((n,ni)=>n.textContent=ni+1);
+    });
+    list.appendChild(d);
+  });
+  document.getElementById('order-fb').style.display='none';
+}
+function resetOrder(){buildOrder();}
+function checkOrder(){
+  const items=document.querySelectorAll('.order-item');
+  let correct=0;
+  items.forEach((item,i)=>{
+    if(item.dataset.text===ORDER_CORRECT[i]){item.classList.add('correct-pos');item.classList.remove('wrong-pos');correct++;}
+    else{item.classList.add('wrong-pos');item.classList.remove('correct-pos');}
+  });
+  const f=document.getElementById('order-fb');
+  f.className='fb '+(correct===ORDER_CORRECT.length?'ok':'fail');
+  f.textContent=correct===ORDER_CORRECT.length?'✓ ¡Perfecto! El proceso crediticio en el orden correcto según el Mapa Conceptual de la investigación.':`✗ ${correct} de ${ORDER_CORRECT.length} en posición correcta. Las marcadas en rojo están fuera de orden.`;
+  if(correct===ORDER_CORRECT.length){orderDone=true;tabsDone[2]=true;updateTabs();}
+}
+
+// ── SCORE ──
+function updScore(){
+  const done=qAnswered.filter(x=>x!==undefined).length;
+  document.getElementById('sb-c').textContent=qCorrect;
+  document.getElementById('sb-t').textContent=done+'/'+QS.length;
+  document.getElementById('pbar').style.width=(done/QS.length*100)+'%';
+  document.getElementById('sb-lbl').textContent=done===QS.length?`Quiz completo — ${Math.round(qCorrect/QS.length*100)}% correcto`:`Quiz: ${done} de ${QS.length} respondidas`;
+}
+
+// ── TABS ──
+function goTab(n){
+  for(let i=0;i<5;i++){
+    var el=document.getElementById('tab-'+i);if(el)el.style.display=i===n?'block':'none';
+    var tabs=document.getElementById('tabs').children;if(tabs[i])tabs[i].classList.toggle('active',i===n);
+  }
+  if(n===4) buildDone();
+}
+function updateTabs(){
+  tabsDone.forEach((d,i)=>{
+    const t=document.getElementById('tabs').children[i];
+    if(d)t.classList.add('done');
+  });
+}
+
+// ── DONE ──
+function buildDone(){
+  const pct=Math.round(qCorrect/QS.length*100);
+  const stars=pct>=90?'★★★':pct>=70?'★★☆':'★☆☆';
+  const msg=pct>=90?'¡Dominio excelente del tema!':pct>=70?'Buen manejo de los conceptos.':'Te recomendamos releer el resumen.';
+  const bc=pct>=90?'gold':pct>=70?'silver':'bronze';
+  const done=qAnswered.filter(x=>x!==undefined).length;
+  document.getElementById('done-area').innerHTML=`
+    <div class="big">🎯</div>
+    <div class="stars">${stars}</div>
+    <span class="badge ${bc}">${pct}% — ${pct>=90?'Sobresaliente':pct>=70?'Aprobado':'Necesita repasar'}</span>
+    <h2>${qCorrect} / ${QS.length} correctas en el quiz</h2>
+    <p style="margin-bottom:.5rem">${msg}</p>
+    <p style="font-size:13px;color:#aaa;margin-bottom:1.5rem">Actividad basada en la investigación de Ximena Quintanar Leal</p>
+    ${done<QS.length?'<p style="color:#e74c3c;font-size:13px;margin-bottom:1rem">⚠ Aún tienes '+(QS.length-done)+' pregunta(s) sin responder en el quiz.</p>':''}
+    <button class="btn primary" onclick="location.reload()">volver a intentar</button>`;
+}
+
+// ── INIT ──
+renderQ();
+buildMatch();
+buildOrder();
+</script>
+</body>
+</html>
